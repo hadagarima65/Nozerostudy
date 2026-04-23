@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>No Zero Study</title>
+
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600&display=swap');
+
+:root{
+  --bg1:#0b1220;
+  --bg2:#0f172a;
+  --card:rgba(255,255,255,0.06);
+  --stroke:rgba(255,255,255,0.1);
+  --text:rgba(255,255,255,0.9);
+  --a1:#a5b4fc;
+  --a2:#93c5fd;
+  --a3:#f9a8d4;
+  --a4:#86efac;
+}
+
+body{
+  margin:0;
+  height:100vh;
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  font-family:Inter;
+  color:var(--text);
+  background:radial-gradient(circle at top,var(--bg1),var(--bg2));
+  overflow:hidden;
+}
+
+/* glow */
+body::before, body::after{
+  content:"";
+  position:absolute;
+  width:420px;
+  height:420px;
+  filter:blur(150px);
+  opacity:.4;
+  z-index:0;
+}
+
+body::before{background:var(--a1); top:-120px; left:-120px;}
+body::after{background:var(--a3); bottom:-120px; right:-120px;}
+
+.app{
+  position:relative;
+  z-index:1;
+  width:380px;
+  padding:28px;
+  border-radius:24px;
+  background:var(--card);
+  border:1px solid var(--stroke);
+  backdrop-filter:blur(22px);
+  text-align:center;
+  box-shadow:0 40px 100px rgba(0,0,0,0.6);
+}
+
+h2{margin:0;font-size:18px;}
+.sub{font-size:12px;opacity:.5;margin-bottom:20px;}
+
+.timer{
+  font-size:64px;
+  font-weight:600;
+  margin:20px 0;
+  background:linear-gradient(90deg,var(--a1),var(--a2),var(--a4));
+  -webkit-background-clip:text;
+  -webkit-text-fill-color:transparent;
+}
+
+button{
+  background:rgba(255,255,255,0.08);
+  border:1px solid var(--stroke);
+  color:white;
+  padding:10px 16px;
+  border-radius:999px;
+  margin:5px;
+  cursor:pointer;
+}
+
+button:hover{
+  background:rgba(255,255,255,0.15);
+}
+
+.sound{
+  margin-top:15px;
+}
+
+.sound span{
+  font-size:22px;
+  margin:0 8px;
+  padding:10px;
+  border-radius:14px;
+  background:rgba(255,255,255,0.05);
+  border:1px solid var(--stroke);
+  cursor:pointer;
+}
+
+.sound .active{
+  border-color:var(--a4);
+  background:rgba(255,255,255,0.15);
+}
+
+.stats{
+  margin-top:20px;
+  display:grid;
+  grid-template-columns:repeat(3,1fr);
+  gap:10px;
+}
+
+.stats div{
+  background:rgba(255,255,255,0.05);
+  border:1px solid var(--stroke);
+  padding:10px;
+  border-radius:14px;
+  font-size:12px;
+}
+
+.focus .sub,
+.focus .sound,
+.focus .stats,
+.focus h2{
+  display:none;
+}
+
+.focus .timer{
+  font-size:88px;
+}
+</style>
+</head>
+
+<body>
+
+<div class="app">
+
+  <h2>No Zero Study</h2>
+  <div class="sub">stay in flow</div>
+
+  <div class="timer" id="timer">00:00:00</div>
+
+  <div>
+    <button onclick="start()">Start</button>
+    <button onclick="stop()">Stop</button>
+    <button onclick="toggleFocus()">Focus</button>
+  </div>
+
+  <div class="sound">
+    <span onclick="playSound('rain',event)">🌧</span>
+    <span onclick="playSound('forest',event)">🌲</span>
+    <span onclick="playSound('ocean',event)">🌊</span>
+  </div>
+
+  <div class="stats">
+    <div>🔥 <span id="streak">0</span></div>
+    <div>🏆 <span id="best">0h</span></div>
+    <div>📅 <span id="today">0h</span></div>
+  </div>
+
+</div>
+
+<audio id="audio" loop></audio>
+
+<script>
+let sec = 0;
+let t = null;
+
+let data = JSON.parse(localStorage.getItem("nz")) || {};
+let today = new Date().toDateString();
+if(!data[today]) data[today] = 0;
+
+/* TIMER */
+function start(){
+  if(t) return;
+  t = setInterval(()=>{
+    sec++;
+    document.getElementById("timer").innerText = format(sec);
+  },1000);
+}
+
+function stop(){
+  clearInterval(t);
+  t = null;
+
+  data[today] += sec;
+  sec = 0;
+
+  save();
+  update();
+}
+
+function format(s){
+  let h = Math.floor(s/3600);
+  let m = Math.floor((s%3600)/60);
+  let r = s%60;
+  return `${pad(h)}:${pad(m)}:${pad(r)}`;
+}
+
+function pad(n){ return n<10?"0"+n:n; }
+
+function save(){
+  localStorage.setItem("nz", JSON.stringify(data));
+}
+
+/* STATS */
+function update(){
+  document.getElementById("today").innerText =
+    (data[today]/3600).toFixed(1) + "h";
+
+  let best = 0;
+  let streak = 0;
+  let d = new Date();
+
+  for(let k in data){
+    if(data[k] > best) best = data[k];
+  }
+
+  while(true){
+    let key = d.toDateString();
+    if(data[key] > 0){
+      streak++;
+      d.setDate(d.getDate()-1);
+    } else break;
+  }
+
+  document.getElementById("best").innerText = (best/3600).toFixed(1) + "h";
+  document.getElementById("streak").innerText = streak;
+}
+
+/* FOCUS */
+function toggleFocus(){
+  document.body.classList.toggle("focus");
+}
+
+/* =========================
+   🔥 FIXED SOUND SYSTEM
+========================= */
+
+const audio = document.getElementById("audio");
+
+let audioUnlocked = false;
+
+/* IMPORTANT: unlock audio on first click */
+document.body.addEventListener("click", () => {
+  if(!audioUnlocked){
+    audio.play().then(()=>{
+      audio.pause();
+      audio.currentTime = 0;
+      audioUnlocked = true;
+    }).catch(()=>{});
+  }
+}, {once:true});
+
+/* nature sounds */
+const sounds = {
+  rain: "https://cdn.pixabay.com/audio/2021/08/04/audio_12b0c7443e.mp3",
+  forest: "https://cdn.pixabay.com/audio/2022/10/25/audio_946b9c0c7c.mp3",
+  ocean: "https://cdn.pixabay.com/audio/2022/02/23/audio_2d7a2d3f85.mp3"
+};
+
+function playSound(type, event){
+
+  audio.pause();
+  audio.currentTime = 0;
+
+  audio.src = sounds[type];
+  audio.volume = 0.4;
+
+  const p = audio.play();
+  if(p){
+    p.catch(err => console.log("Blocked:", err));
+  }
+
+  document.querySelectorAll(".sound span")
+    .forEach(s => s.classList.remove("active"));
+
+  event.target.classList.add("active");
+}
+
+update();
+</script>
+
+</body>
+</html>
